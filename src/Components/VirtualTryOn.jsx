@@ -281,13 +281,22 @@ const VirtualTryOn = () => {
 
   const chatEndRef = useRef(null);
 
+  // const jewelleryOptions = [
+  //   { id: 1, name: "Royal Emerald Strings", image_url: '/zoya_1.jpeg' },
+  //   { id: 2, name: "Temple Heritage Set", image_url: '/zoya_2.jpeg' },
+  //   { id: 3, name: "Ethereal Diamond Choker", image_url: '/zoya_3.jpeg' },
+  //   { id: 4, name: "Majestic Gold Rani Haar", image_url: '/zoya_4.jpeg' },
+  //   { id: 5, name: "Celestial Pearl Droplets", image_url: '/new_jewellery6.webp' },
+  //   { id: 6, name: "Vintage Ruby Medallion", image_url: '/new_jewellery7.jpg' }
+  // ];
+
   const jewelleryOptions = [
-    { id: 1, name: "Royal Emerald Strings", image_url: '/new_jewellery1.jpeg' },
-    { id: 2, name: "Temple Heritage Set", image_url: '/new_jewellery2.jpeg' },
-    { id: 3, name: "Ethereal Diamond Choker", image_url: '/new_jewellery3.jpeg' },
-    { id: 4, name: "Majestic Gold Rani Haar", image_url: '/new_jewellery5.jpg' },
-    { id: 5, name: "Celestial Pearl Droplets", image_url: '/new_jewellery6.webp' },
-    { id: 6, name: "Vintage Ruby Medallion", image_url: '/new_jewellery7.jpg' }
+    { id: 1, name: "Interlocking Two-Tone Ring", image_url: '/zoya_1.jpeg' },
+    { id: 2, name: "Delicate Knot Band Ring", image_url: '/zoya_2.jpeg' },
+    { id: 3, name: "Twisted Diamond Hoop Earrings", image_url: '/zoya_3.jpeg' },
+    { id: 4, name: "Tri-Tone Twisted Pendant Necklace", image_url: '/zoya_4.jpeg' },
+    // { id: 5, name: "Celestial Pearl Droplets", image_url: '/new_jewellery6.webp' },
+    // { id: 6, name: "Vintage Ruby Medallion", image_url: '/new_jewellery7.jpg' }
   ];
 
 

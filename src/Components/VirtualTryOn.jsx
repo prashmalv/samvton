@@ -86,13 +86,13 @@
 
 //   return (
 //     <div className="min-h-screen bg-[#020617] bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-[#020617] to-indigo-950 flex items-center justify-center p-2 sm:p-4 font-sans antialiased">
-      
+
 //       {/* Decorative background elements */}
 //       <div className="absolute top-20 left-20 w-64 h-64 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 //       <div className="absolute bottom-20 right-20 w-96 h-96 bg-purple-600/10 rounded-full blur-[150px] pointer-events-none"></div>
 
 //       <div className="w-full max-w-4xl h-[92vh] grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden rounded-[2.5rem] border border-white/10 shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] bg-slate-900/40 backdrop-blur-3xl">
-        
+
 //         {/* Left Sidebar - Desktop Only Branding */}
 //         <div className="hidden lg:flex lg:col-span-4 flex-col p-8 border-r border-white/5 bg-gradient-to-b from-white/[0.02] to-transparent">
 //           <div className="flex items-center gap-3 mb-12">
@@ -123,7 +123,7 @@
 
 //         {/* Main Chat Area */}
 //         <div className="col-span-1 lg:col-span-8 flex flex-col h-full relative">
-          
+
 //           {/* Mobile Header */}
 //           <header className="p-5 flex items-center justify-between border-b border-white/5 bg-slate-900/60 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none">
 //             <div className="flex items-center gap-3">
@@ -158,7 +158,7 @@
 //                       : 'bg-white/5 border border-white/10 text-slate-200 rounded-tl-none backdrop-blur-md'
 //                   }`}>
 //                     <p className="text-sm leading-relaxed">{msg.text}</p>
-                    
+
 //                     {/* Jewellery Grid */}
 //                     {msg.type === 'jewellery' && (
 //                       <motion.div 
@@ -244,7 +244,7 @@
 //                 <Send className="w-5 h-5" />
 //               </button>
 //             </div>
-            
+
 //             <p className="text-center mt-4 text-[9px] text-slate-600 font-medium tracking-[0.2em] uppercase">Powered by Lumière AI Vision v4.0</p>
 //           </footer>
 //         </div>
@@ -263,9 +263,9 @@
 
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  SendHorizontal, Upload, Sparkles, RefreshCw, ShieldCheck, 
-  X, Diamond, Crown, Zap, ChevronRight, User, Camera, 
+import {
+  SendHorizontal, Upload, Sparkles, RefreshCw, ShieldCheck,
+  X, Diamond, Crown, Zap, ChevronRight, User, Camera,
   Star, LayoutGrid, Compass, ShoppingBag
 } from 'lucide-react';
 
@@ -274,7 +274,7 @@ const VirtualTryOn = () => {
     { type: 'bot', text: 'Welcome to the RLAI Private Suite. I am your AI Stylist. Please select an exquisite piece from our collection to begin.' }
   ]);
   const [input, setInput] = useState('');
-  const [step, setStep] = useState('initial'); 
+  const [step, setStep] = useState('initial');
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedJewellery, setSelectedJewellery] = useState(null);
   const [userPhoto, setUserPhoto] = useState(null);
@@ -291,10 +291,12 @@ const VirtualTryOn = () => {
   // ];
 
   const jewelleryOptions = [
-    { id: 1, name: "Interlocking Two-Tone Ring", image_url: '/zoya_1.jpeg' },
-    { id: 2, name: "Delicate Knot Band Ring", image_url: '/zoya_2.jpeg' },
-    { id: 3, name: "Twisted Diamond Hoop Earrings", image_url: '/zoya_3.jpeg' },
-    { id: 4, name: "Tri-Tone Twisted Pendant Necklace", image_url: '/zoya_4.jpeg' },
+    { id: 1, name: "Twisted Diamond Hoop Earrings", image_url: '/zoya_1.jpeg', jewellery_type: 'earring' },
+    { id: 2, name: "Delicate Knot Bangle", image_url: '/zoya_2.jpeg', jewellery_type: 'bangle' },
+
+    { id: 3, name: "Interlocking Two-Tone Ring", image_url: '/zoya_3.jpeg', jewellery_type: 'ring' },
+
+    { id: 4, name: "Tri-Tone Twisted Pendant Necklace", image_url: '/zoya_4.jpeg', jewellery_type: 'necklace' },
     // { id: 5, name: "Celestial Pearl Droplets", image_url: '/new_jewellery6.webp' },
     // { id: 6, name: "Vintage Ruby Medallion", image_url: '/new_jewellery7.jpg' }
   ];
@@ -318,12 +320,12 @@ const VirtualTryOn = () => {
         canvas.height = userImg.height;
         ctx.drawImage(userImg, 0, 0);
         jewelImg.crossOrigin = "anonymous";
-        jewelImg.src = `https://joya-chat-bot-1.onrender.com/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`; 
+        jewelImg.src = `http://localhost:8000/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`;
         jewelImg.onload = () => {
           const jWidth = canvas.width * 0.45;
           const jHeight = jWidth;
           const x = (canvas.width / 2) - (jWidth / 2);
-          const y = canvas.height * 0.42; 
+          const y = canvas.height * 0.42;
           ctx.drawImage(jewelImg, x, y, jWidth, jHeight);
           resolve(canvas.toDataURL('image/jpeg', 0.8));
         };
@@ -348,9 +350,9 @@ const VirtualTryOn = () => {
   const selectJewellery = (id) => {
     const item = jewelleryOptions.find(j => j.id === id);
     setSelectedJewellery(id);
-    setMessages(prev => [...prev, 
-      { type: 'user', text: `I prefer the ${item.name}.` }, 
-      { type: 'bot', text: 'An excellent choice. Please provide a portrait so I may begin the virtual draping process.' }
+    setMessages(prev => [...prev,
+    { type: 'user', text: `I prefer the ${item.name}.` },
+    { type: 'bot', text: 'An excellent choice. Please provide a portrait so I may begin the virtual draping process.' }
     ]);
     setStep('uploading');
   };
@@ -379,104 +381,105 @@ const VirtualTryOn = () => {
     reader.readAsDataURL(file);
     reader.onload = async () => {
       const originalBase64 = reader.result;
-      const optimizedBase64 = await resizeImage(originalBase64); 
+      const optimizedBase64 = await resizeImage(originalBase64);
       setUserPhoto(optimizedBase64);
       setMessages(prev => [...prev, { type: 'user', text: "Portrait submitted." }]);
       const selectedItem = jewelleryOptions.find(i => i.id === selectedJewellery);
       const instantLook = await generateInstantPreview(optimizedBase64, selectedItem.image_url);
-      setMessages(prev => [...prev, { 
-        type: 'result', 
-        text: "✨ Analyzing features for precision mapping...", 
+      setMessages(prev => [...prev, {
+        type: 'result',
+        text: "✨ Analyzing features for precision mapping...",
         imageData: instantLook,
         isTemp: true
       }]);
-      await sendVirtualTryOnRequest(optimizedBase64, "Original Photo");
+      await sendVirtualTryOnRequest(optimizedBase64, "Original Photo", selectedItem.jewellery_type);
     };
   };
 
 
 
-  const sendVirtualTryOnRequest = async (portraitBase64, attireType) => {
-  const item = jewelleryOptions.find(i => i.id === selectedJewellery);
-  const loadingMsgId = Date.now();
-  
-  try {
-    setIsProcessing(true);
-    setStep('processing');
-    setMessages(prev => [...prev, { 
-      id: loadingMsgId,
-      type: 'result', 
-      text: "Step 1: Preparing your portrait for the Atelier...", 
-      imageData: portraitBase64, 
-      isProcessing: true 
-    }]);
+  const sendVirtualTryOnRequest = async (portraitBase64, attireType, jewelleryType) => {
+    const item = jewelleryOptions.find(i => i.id === selectedJewellery);
+    const loadingMsgId = Date.now();
 
-    let jewelleryBase64 = "";
+    try {
+      setIsProcessing(true);
+      setStep('processing');
+      setMessages(prev => [...prev, {
+        id: loadingMsgId,
+        type: 'result',
+        text: "Step 1: Preparing your portrait for the Atelier...",
+        imageData: portraitBase64,
+        isProcessing: true
+      }]);
 
-    // --- CORRECTION LOGIC START ---
-    if (item.image_url.startsWith('http')) {
-      // Agar online link hai toh purana proxy logic
-      const proxyRes = await fetch(`https://joya-chat-bot-1.onrender.com/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
-      const proxyData = await proxyRes.json();
-      jewelleryBase64 = proxyData.base64;
-    } else {
-      // Agar local path hai (/new_jewellery...), toh use browser se fetch karke base64 banayein
-      const localRes = await fetch(item.image_url);
-      const blob = await localRes.blob();
-      jewelleryBase64 = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
+      let jewelleryBase64 = "";
+
+      // --- CORRECTION LOGIC START ---
+      if (item.image_url.startsWith('http')) {
+        // Agar online link hai toh purana proxy logic
+        const proxyRes = await fetch(`http://localhost:8000/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
+        const proxyData = await proxyRes.json();
+        jewelleryBase64 = proxyData.base64;
+      } else {
+        // Agar local path hai (/new_jewellery...), toh use browser se fetch karke base64 banayein
+        const localRes = await fetch(item.image_url);
+        const blob = await localRes.blob();
+        jewelleryBase64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+      }
+      // --- CORRECTION LOGIC END ---
+
+      const response = await fetch('http://localhost:8000/api/try-on', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model_photo: portraitBase64,
+          clothing_photo: jewelleryBase64, // Ab ye hamesha base64 rahega
+          attire: attireType,
+          jewellery_type: jewelleryType
+        }),
       });
-    }
-    // --- CORRECTION LOGIC END ---
 
-    const response = await fetch('https://joya-chat-bot-1.onrender.com/api/try-on', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model_photo: portraitBase64,
-        clothing_photo: jewelleryBase64, // Ab ye hamesha base64 rahega
-        attire: attireType 
-      }),
-    });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.details || "API Limit reached");
+      }
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.details || "API Limit reached");
-    }
+      const data = await response.json();
+      let resultUrl = typeof data === 'string' && data.startsWith('http')
+        ? data
+        : (data.image || data.image_url || (data.response && data.response.result));
 
-    const data = await response.json();
-    let resultUrl = typeof data === 'string' && data.startsWith('http') 
-                    ? data 
-                    : (data.image || data.image_url || (data.response && data.response.result));
-
-    if (resultUrl) {
-      setMessages(prev => prev.map(m => 
-        m.id === loadingMsgId ? { 
-          ...m, 
-          imageData: resultUrl, 
-          isProcessing: false, 
-          text: attireType === "Original Photo" 
-                ? "✅ Draping complete. The masterpiece is ready for your appraisal." 
-                : `✅ Successfully styled in ${attireType} ensemble.` 
+      if (resultUrl) {
+        setMessages(prev => prev.map(m =>
+          m.id === loadingMsgId ? {
+            ...m,
+            imageData: resultUrl,
+            isProcessing: false,
+            text: attireType === "Original Photo"
+              ? "✅ Draping complete. The masterpiece is ready for your appraisal."
+              : `✅ Successfully styled in ${attireType} ensemble.`
+          } : m
+        ));
+        setStep('attire_selection');
+      }
+    } catch (error) {
+      console.error("Try-on Error:", error);
+      setMessages(prev => prev.map(m =>
+        m.id === loadingMsgId ? {
+          ...m,
+          isProcessing: false,
+          text: `❌ Error: ${error.message || "Atelier limit reached"}`
         } : m
       ));
-      setStep('attire_selection');
+    } finally {
+      setIsProcessing(false);
     }
-  } catch (error) {
-    console.error("Try-on Error:", error);
-    setMessages(prev => prev.map(m => 
-      m.id === loadingMsgId ? { 
-        ...m, 
-        isProcessing: false, 
-        text: `❌ Error: ${error.message || "Atelier limit reached"}` 
-      } : m
-    ));
-  } finally {
-    setIsProcessing(false);
-  }
-};
+  };
 
   return (
     <div className="min-h-screen bg-[#F8F5F2] flex items-center justify-center p-4 font-sans text-slate-800 selection:bg-amber-100">
@@ -487,7 +490,7 @@ const VirtualTryOn = () => {
       </div>
 
       <div className="w-full max-w-7xl h-[90vh] grid grid-cols-1 lg:grid-cols-12 rounded-[3.5rem] border border-white/60 bg-white/60 backdrop-blur-3xl overflow-hidden shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] relative z-10">
-        
+
         {/* --- NAVIGATION BAR (SIDE) --- */}
         <div className="hidden lg:flex lg:col-span-1 flex-col items-center py-10 border-r border-slate-100/50 space-y-8 bg-white/20">
           <div className="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white shadow-lg">
@@ -507,49 +510,49 @@ const VirtualTryOn = () => {
             <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-600 mt-2">Digital Atelier</p>
           </div> */}
           <div className="mb-12 flex flex-col items-start group">
-  {/* Logo Wrapper with Ambient Glow */}
-  <div className="relative">
-    {/* Animated Background Glow (Logo ke piche halki chamak) */}
-    <div className="absolute -inset-4 bg-emerald-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-    
-    <div className="relative flex items-center gap-4">
-      {/* 1. The Image Logo */}
-      <div className="relative">
-        <img 
-          src="Rlai.jpeg" // Apni file ka path yahan daalein
-          alt="RLAI Logo"
-          className="h-12 w-auto object-contain brightness-110 contrast-125 rounded-xl" 
-        />
-        {/* Shine Overlay on Logo */}
-        <motion.div 
-          animate={{ x: ['-100%', '200%'] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12"
-        />
-      </div>
+            {/* Logo Wrapper with Ambient Glow */}
+            <div className="relative">
+              {/* Animated Background Glow (Logo ke piche halki chamak) */}
+              <div className="absolute -inset-4 bg-emerald-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
-      {/* 2. Vertical Elegant Divider */}
-      <div className="h-8 w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+              <div className="relative flex items-center gap-4">
+                {/* 1. The Image Logo */}
+                <div className="relative">
+                  <img
+                    src="Rlai.jpeg" // Apni file ka path yahan daalein
+                    alt="RLAI Logo"
+                    className="h-12 w-auto object-contain brightness-110 contrast-125 rounded-xl"
+                  />
+                  {/* Shine Overlay on Logo */}
+                  <motion.div
+                    animate={{ x: ['-100%', '200%'] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12"
+                  />
+                </div>
 
-      {/* 3. Brand Text */}
-      <div className="flex flex-col">
-       
-      </div>
-    </div>
-  </div>
+                {/* 2. Vertical Elegant Divider */}
+                <div className="h-8 w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
-  {/* Subtitle / Tagline */}
-  <div className="mt-3 flex items-center gap-3 overflow-hidden">
-    <motion.div 
-      initial={{ width: 0 }}
-      animate={{ width: '1.5rem' }}
-      className="h-[1px] bg-amber-500/60" 
-    />
-  </div>
-</div>
+                {/* 3. Brand Text */}
+                <div className="flex flex-col">
+
+                </div>
+              </div>
+            </div>
+
+            {/* Subtitle / Tagline */}
+            <div className="mt-3 flex items-center gap-3 overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: '1.5rem' }}
+                className="h-[1px] bg-amber-500/60"
+              />
+            </div>
+          </div>
 
           <div className="space-y-6">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               className="p-6 rounded-[2.5rem] bg-white shadow-sm border border-slate-100"
@@ -561,7 +564,7 @@ const VirtualTryOn = () => {
               <p className="text-[11px] text-slate-500 mt-2 leading-relaxed font-medium">Neural analysis ensures seamless jewelry-to-skin integration.</p>
             </motion.div>
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
@@ -577,9 +580,9 @@ const VirtualTryOn = () => {
 
           <div className="mt-auto pt-8">
             <div className="flex -space-x-3 mb-4">
-              {[1,2,3,4].map(i => (
+              {[1, 2, 3, 4].map(i => (
                 <div key={i} className="w-9 h-9 rounded-full border-2 border-white bg-slate-200 overflow-hidden">
-                  <img src={`https://i.pravatar.cc/100?img=${i+10}`} alt="user" />
+                  <img src={`https://i.pravatar.cc/100?img=${i + 10}`} alt="user" />
                 </div>
               ))}
               <div className="w-9 h-9 rounded-full border-2 border-white bg-slate-900 flex items-center justify-center text-[10px] font-bold text-white shadow-lg">+24</div>
@@ -602,186 +605,186 @@ const VirtualTryOn = () => {
               <X size={24} strokeWidth={1.5} />
             </motion.button>
           </header> */}
- <header className="relative sticky top-0 z-30 bg-slate-950/90 backdrop-blur-xl border-b border-white/5 overflow-hidden">
-  
-  {/* 1. Ultra-Thin Animated Shine Effect (Shinny Glass look) */}
-  <motion.div 
-    animate={{ x: ['-200%', '200%'] }}
-    transition={{ duration: 4, repeat: Infinity, ease: "linear", repeatDelay: 1 }}
-    className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12 w-[100%]"
-  />
+          <header className="relative sticky top-0 z-30 bg-slate-950/90 backdrop-blur-xl border-b border-white/5 overflow-hidden">
 
-  {/* 2. Top Ticker (Height reduced) */}
-  <div className="w-full bg-white/[0.02] py-1 border-b border-white/5 overflow-hidden relative z-10">
-    <motion.div 
-      animate={{ x: ["0%", "-50%"] }}
-      transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-      className="flex whitespace-nowrap gap-16 items-center"
-    >
-      {[...Array(2)].map((_, i) => (
-        <div key={i} className="flex gap-16 items-center ">
-       <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
-    <span className="text-emerald-400">✦</span> Neural AI Active
-  </span>
-  <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
-    <span className="text-amber-400">✦</span> 24K Gold Fidelity
-  </span>
-  <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
-    <span className="text-slate-400">✦</span> Private Encryption
-  </span>
-        </div>
-      ))}
-    </motion.div>
-  </div>
+            {/* 1. Ultra-Thin Animated Shine Effect (Shinny Glass look) */}
+            <motion.div
+              animate={{ x: ['-200%', '200%'] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "linear", repeatDelay: 1 }}
+              className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12 w-[100%]"
+            />
 
-  {/* 3. Main Header (Height significantly reduced: py-2) */}
-  <div className="px-10  flex items-center justify-between relative z-10">
-    
-    {/* Left: Compact Status */}
-    <div className="flex items-center gap-3">
-      <div className="relative flex items-center justify-center">
-        <div className="absolute w-3 h-3 rounded-full bg-emerald-500/20 animate-ping" />
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#10b981]" />
-      </div>
-      <div className="flex flex-col -space-y-0.5">
-        <span className="text-[8px] font-black text-white uppercase tracking-wider">RLAI <span className="text-emerald-400">LIVE</span></span>
-        <span className="text-[6px] text-slate-500 font-bold uppercase">Encrypted</span>
-      </div>
-    </div>
-
-    {/* Center: Brand (Smaller & Elegant) */}
-    <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
-      <motion.h1 
-        className="text-white font-light text-base tracking-[0.6em] uppercase font-serif"
-      >
-        RLAI
-      </motion.h1>
-      <div className="h-[0.5px] w-8 bg-amber-400/40 mt-0.5" />
-    </div>
-
-    {/* Right: Actions (More compact) */}
-    <div className="flex items-center gap-4">
-      <motion.div
-        whileHover={{ scale: 1.02 }}
-        className="hidden md:flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-full cursor-pointer"
-      >
-        <div className="w-1 h-1 rounded-full bg-amber-400 animate-pulse" />
-        <span className="text-[7px] font-bold text-slate-300 uppercase tracking-widest">Vault</span>
-      </motion.div>
-
-      {/* Compact X Icon */}
-      <motion.button 
-        whileHover={{ rotate: 90, scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 group transition-all"
-      >
-        <X size={14} className="text-red-500 group-hover:text-white" strokeWidth={3} />
-        <div className="absolute inset-0 rounded-lg group-hover:bg-red-500/20 blur-sm transition-all" />
-      </motion.button>
-    </div>
-  </div>
-</header>
-          
-
-          <div className="flex-1 overflow-y-auto px-12 py-10 space-y-12 scroll-smooth no-scrollbar ">
-         <AnimatePresence initial={false}>
-  {messages.map((msg, idx) => (
-    <motion.div
-      key={idx}
-      initial={{ opacity: 0, y: 20, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'} mb-6`}
-    >
-      <div className={`relative ${msg.type === 'user' ? 'max-w-[80%]' : 'w-full'}`}>
-        {msg.text && (
-          <p className="text-[13px] leading-relaxed font-medium tracking-wide mb-3 text-slate-800">
-            {msg.text}
-          </p>
-        )}
-
-        {msg.type === 'jewellery' && (
-          <motion.div
-            whileHover={{ y: -5, shadow: "0 20px 40px -12px rgba(0,0,0,0.1)" }}
-            /* Size Reduced for a cleaner look */
-            className="w-56 md:w-64 mt-2 rounded-[2rem] overflow-hidden border border-slate-100 bg-white cursor-pointer group transition-all duration-500 shadow-lg"
-            onClick={() => selectJewellery(msg.id)}
-          >
-            {/* Aspect ratio kept tight to reduce vertical space */}
-            <div className="relative aspect-[4/3] overflow-hidden bg-slate-50 flex items-center justify-center p-6">
-              <img
-                src={msg.imageUrl}
-                className="w-full h-full object-contain transition-transform duration-1000 group-hover:scale-110"
-                alt="jewel"
-              />
-              <div className="absolute top-3 right-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-slate-50">
-                <Star size={8} className="text-amber-500 fill-amber-500" />
-                <span className="text-[7px] font-black text-slate-900 uppercase tracking-tighter">Masterpiece</span>
-              </div>
+            {/* 2. Top Ticker (Height reduced) */}
+            <div className="w-full bg-white/[0.02] py-1 border-b border-white/5 overflow-hidden relative z-10">
+              <motion.div
+                animate={{ x: ["0%", "-50%"] }}
+                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+                className="flex whitespace-nowrap gap-16 items-center"
+              >
+                {[...Array(2)].map((_, i) => (
+                  <div key={i} className="flex gap-16 items-center ">
+                    <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
+                      <span className="text-emerald-400">✦</span> Neural AI Active
+                    </span>
+                    <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
+                      <span className="text-amber-400">✦</span> 24K Gold Fidelity
+                    </span>
+                    <span className="text-[7px] font-bold text-white/80 uppercase tracking-[0.5em] flex items-center gap-2">
+                      <span className="text-slate-400">✦</span> Private Encryption
+                    </span>
+                  </div>
+                ))}
+              </motion.div>
             </div>
-            
-            <div className="p-4 flex justify-between items-center bg-white">
-              <div className="overflow-hidden">
-                <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest block truncate">
-                  {msg.name}
-                </span>
-                <div className="text-[7px] text-slate-400 font-bold mt-0.5 uppercase tracking-widest">
-                  Atelier Exclusive
+
+            {/* 3. Main Header (Height significantly reduced: py-2) */}
+            <div className="px-10  flex items-center justify-between relative z-10">
+
+              {/* Left: Compact Status */}
+              <div className="flex items-center gap-3">
+                <div className="relative flex items-center justify-center">
+                  <div className="absolute w-3 h-3 rounded-full bg-emerald-500/20 animate-ping" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#10b981]" />
+                </div>
+                <div className="flex flex-col -space-y-0.5">
+                  <span className="text-[8px] font-black text-white uppercase tracking-wider">RLAI <span className="text-emerald-400">LIVE</span></span>
+                  <span className="text-[6px] text-slate-500 font-bold uppercase">Encrypted</span>
                 </div>
               </div>
-              <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-slate-900 group-hover:text-white transition-all">
-                <ChevronRight size={14} />
+
+              {/* Center: Brand (Smaller & Elegant) */}
+              <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
+                <motion.h1
+                  className="text-white font-light text-base tracking-[0.6em] uppercase font-serif"
+                >
+                  RLAI
+                </motion.h1>
+                <div className="h-[0.5px] w-8 bg-amber-400/40 mt-0.5" />
+              </div>
+
+              {/* Right: Actions (More compact) */}
+              <div className="flex items-center gap-4">
+                <motion.div
+                  whileHover={{ scale: 1.02 }}
+                  className="hidden md:flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-full cursor-pointer"
+                >
+                  <div className="w-1 h-1 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="text-[7px] font-bold text-slate-300 uppercase tracking-widest">Vault</span>
+                </motion.div>
+
+                {/* Compact X Icon */}
+                <motion.button
+                  whileHover={{ rotate: 90, scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 group transition-all"
+                >
+                  <X size={14} className="text-red-500 group-hover:text-white" strokeWidth={3} />
+                  <div className="absolute inset-0 rounded-lg group-hover:bg-red-500/20 blur-sm transition-all" />
+                </motion.button>
               </div>
             </div>
-          </motion.div>
-        )}
+          </header>
 
-        {msg.type === 'result' && (
-          /* Reduced size and tight aspect ratio for the result card */
-          <div className="mt-3 w-56 md:w-64 rounded-[2rem] overflow-hidden border border-slate-100 bg-white relative shadow-lg aspect-[4/3] flex items-center justify-center bg-slate-50">
-            <img
-              src={msg.imageData}
-              className={`w-full h-full object-contain ${msg.isProcessing ? 'blur-2xl' : ''}`}
-              alt="result"
-            />
-            
-            {msg.isProcessing && (
-              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex flex-col items-center justify-center">
+
+          <div className="flex-1 overflow-y-auto px-12 py-10 space-y-12 scroll-smooth no-scrollbar ">
+            <AnimatePresence initial={false}>
+              {messages.map((msg, idx) => (
                 <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-                  className="mb-3"
+                  key={idx}
+                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'} mb-6`}
                 >
-                  <RefreshCw size={24} className="text-slate-900" strokeWidth={1.5} />
+                  <div className={`relative ${msg.type === 'user' ? 'max-w-[80%]' : 'w-full'}`}>
+                    {msg.text && (
+                      <p className="text-[13px] leading-relaxed font-medium tracking-wide mb-3 text-slate-800">
+                        {msg.text}
+                      </p>
+                    )}
+
+                    {msg.type === 'jewellery' && (
+                      <motion.div
+                        whileHover={{ y: -5, shadow: "0 20px 40px -12px rgba(0,0,0,0.1)" }}
+                        /* Size Reduced for a cleaner look */
+                        className="w-56 md:w-64 mt-2 rounded-[2rem] overflow-hidden border border-slate-100 bg-white cursor-pointer group transition-all duration-500 shadow-lg"
+                        onClick={() => selectJewellery(msg.id)}
+                      >
+                        {/* Aspect ratio kept tight to reduce vertical space */}
+                        <div className="relative aspect-[4/3] overflow-hidden bg-slate-50 flex items-center justify-center p-6">
+                          <img
+                            src={msg.imageUrl}
+                            className="w-full h-full object-contain transition-transform duration-1000 group-hover:scale-110"
+                            alt="jewel"
+                          />
+                          <div className="absolute top-3 right-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-slate-50">
+                            <Star size={8} className="text-amber-500 fill-amber-500" />
+                            <span className="text-[7px] font-black text-slate-900 uppercase tracking-tighter">Masterpiece</span>
+                          </div>
+                        </div>
+
+                        <div className="p-4 flex justify-between items-center bg-white">
+                          <div className="overflow-hidden">
+                            <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest block truncate">
+                              {msg.name}
+                            </span>
+                            <div className="text-[7px] text-slate-400 font-bold mt-0.5 uppercase tracking-widest">
+                              Atelier Exclusive
+                            </div>
+                          </div>
+                          <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-slate-900 group-hover:text-white transition-all">
+                            <ChevronRight size={14} />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {msg.type === 'result' && (
+                      /* Reduced size and tight aspect ratio for the result card */
+                      <div className="mt-3 w-56 md:w-64 rounded-[2rem] overflow-hidden border border-slate-100 bg-white relative shadow-lg aspect-[4/3] flex items-center justify-center bg-slate-50">
+                        <img
+                          src={msg.imageData}
+                          className={`w-full h-full object-contain ${msg.isProcessing ? 'blur-2xl' : ''}`}
+                          alt="result"
+                        />
+
+                        {msg.isProcessing && (
+                          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex flex-col items-center justify-center">
+                            <motion.div
+                              animate={{ rotate: 360 }}
+                              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                              className="mb-3"
+                            >
+                              <RefreshCw size={24} className="text-slate-900" strokeWidth={1.5} />
+                            </motion.div>
+                            <span className="text-[8px] font-black text-slate-900 uppercase tracking-[0.2em] animate-pulse">
+                              Sculpting...
+                            </span>
+                          </div>
+                        )}
+
+                        {!msg.isProcessing && (
+                          <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            className="absolute top-3 left-3 bg-slate-900 text-white text-[7px] font-black px-2 py-1 rounded-full uppercase tracking-widest shadow-md flex items-center gap-1"
+                          >
+                            <Diamond size={8} className="text-emerald-400" /> High-Fidelity
+                          </motion.div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </motion.div>
-                <span className="text-[8px] font-black text-slate-900 uppercase tracking-[0.2em] animate-pulse">
-                  Sculpting...
-                </span>
-              </div>
-            )}
-            
-            {!msg.isProcessing && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="absolute top-3 left-3 bg-slate-900 text-white text-[7px] font-black px-2 py-1 rounded-full uppercase tracking-widest shadow-md flex items-center gap-1"
-              >
-                <Diamond size={8} className="text-emerald-400" /> High-Fidelity
-              </motion.div>
-            )}
-          </div>
-        )}
-      </div>
-    </motion.div>
-  ))}
-</AnimatePresence>
+              ))}
+            </AnimatePresence>
             <div ref={chatEndRef} />
           </div>
 
           {/* --- LUXURY CONTROLS (FOOTER) --- */}
           <footer className="p-2 bg-white/80 backdrop-blur-2xl border-t border-slate-50/50">
             {step === 'uploading' && (
-              <motion.label 
+              <motion.label
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="flex flex-col items-center p-2 border-2 border-dashed border-slate-200 rounded-[3.5rem] cursor-pointer hover:border-amber-400 hover:bg-amber-50/30 mb-8 transition-all duration-500 group"
@@ -798,11 +801,15 @@ const VirtualTryOn = () => {
             {step === 'attire_selection' && (
               <div className="flex gap-4 mb-10 overflow-x-auto pb-4 no-scrollbar">
                 {['Bridal Saree', 'Modern Evening', 'Formal Silk'].map(a => (
-                  <motion.button 
+                  <motion.button
                     whileHover={{ y: -5, shadow: "0 15px 30px -5px rgba(217,119,6,0.2)" }}
                     whileTap={{ scale: 0.95 }}
-                    key={a} 
-                    onClick={() => sendVirtualTryOnRequest(userPhoto, a)} 
+                    key={a}
+                    // onClick={() => sendVirtualTryOnRequest(userPhoto, a)} 
+                    onClick={() => {
+                      const item = jewelleryOptions.find(i => i.id === selectedJewellery);
+                      sendVirtualTryOnRequest(userPhoto, a, item?.jewellery_type);
+                    }}
                     className="bg-white hover:bg-slate-900 hover:text-white text-slate-900 border border-slate-100 px-8 py-5 rounded-[2rem] text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm flex items-center gap-3"
                   >
                     <Sparkles size={14} className="text-amber-500" /> {a} Mode
@@ -815,20 +822,20 @@ const VirtualTryOn = () => {
               <div className="pl-6 text-slate-300">
                 <ShoppingBag size={20} strokeWidth={1.5} />
               </div>
-              <input 
-                value={input} 
-                onChange={(e) => setInput(e.target.value)} 
-                onKeyPress={(e) => e.key === 'Enter' && handleSendText()} 
-                placeholder="Talk to your digital concierge..." 
-                className="flex-1 bg-transparent border-none py-4 text-sm focus:outline-none placeholder:text-slate-400 font-medium tracking-wide" 
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendText()}
+                placeholder="Talk to your digital concierge..."
+                className="flex-1 bg-transparent border-none py-4 text-sm focus:outline-none placeholder:text-slate-400 font-medium tracking-wide"
               />
-              <motion.button 
+              <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={handleSendText} 
+                onClick={handleSendText}
                 className="bg-slate-900 text-white p-5 rounded-[2rem] hover:bg-amber-600 transition-all shadow-xl"
               >
-                <SendHorizontal size={20} strokeWidth={2}/>
+                <SendHorizontal size={20} strokeWidth={2} />
               </motion.button>
             </div>
           </footer>
@@ -843,5 +850,5 @@ export default VirtualTryOn;
 
 
 
-        // https://joya-chat-bot-1.onrender.com/
+// http://localhost:8000/
 // 

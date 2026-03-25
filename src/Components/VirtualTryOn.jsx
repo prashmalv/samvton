@@ -318,7 +318,7 @@ const VirtualTryOn = () => {
         canvas.height = userImg.height;
         ctx.drawImage(userImg, 0, 0);
         jewelImg.crossOrigin = "anonymous";
-        jewelImg.src = ` https://virtual-try-backend-bgtk.onrender.com/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`; 
+        jewelImg.src = `https://joya-chat-bot-1.onrender.com/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`; 
         jewelImg.onload = () => {
           const jWidth = canvas.width * 0.45;
           const jHeight = jWidth;
@@ -416,7 +416,7 @@ const VirtualTryOn = () => {
     // --- CORRECTION LOGIC START ---
     if (item.image_url.startsWith('http')) {
       // Agar online link hai toh purana proxy logic
-      const proxyRes = await fetch(` https://virtual-try-backend-bgtk.onrender.com/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
+      const proxyRes = await fetch(`https://joya-chat-bot-1.onrender.com/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
       const proxyData = await proxyRes.json();
       jewelleryBase64 = proxyData.base64;
     } else {
@@ -431,7 +431,7 @@ const VirtualTryOn = () => {
     }
     // --- CORRECTION LOGIC END ---
 
-    const response = await fetch(' https://virtual-try-backend-bgtk.onrender.com/api/try-on', {
+    const response = await fetch('https://joya-chat-bot-1.onrender.com/api/try-on', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -843,5 +843,5 @@ export default VirtualTryOn;
 
 
 
-        // https://virtual-try-backend-bgtk.onrender.com/
+        // https://joya-chat-bot-1.onrender.com/
 // 

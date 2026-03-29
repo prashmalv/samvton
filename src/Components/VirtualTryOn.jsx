@@ -269,15 +269,25 @@ import {
   Star, LayoutGrid, Compass, ShoppingBag
 } from 'lucide-react';
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://joya-chat-bot-1.onrender.com';
+
+const CATEGORIES = [
+  { id: 'earring',  label: 'Earrings'  },
+  { id: 'bangle',   label: 'Bangles'   },
+  { id: 'ring',     label: 'Rings'     },
+  { id: 'necklace', label: 'Necklaces' },
+];
+
 const VirtualTryOn = () => {
   const [messages, setMessages] = useState([
-    { type: 'bot', text: 'Welcome to the RLAI Private Suite. I am your AI Stylist. Please select an exquisite piece from our collection to begin.' }
+    { type: 'bot', text: 'Welcome to the RLAI Private Suite. I am your AI Stylist. Please select a jewellery category below to begin.' }
   ]);
   const [input, setInput] = useState('');
   const [step, setStep] = useState('initial');
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedJewellery, setSelectedJewellery] = useState(null);
   const [userPhoto, setUserPhoto] = useState(null);
+  const [zoomedImage, setZoomedImage] = useState(null);
 
   const chatEndRef = useRef(null);
 
@@ -320,7 +330,7 @@ const VirtualTryOn = () => {
         canvas.height = userImg.height;
         ctx.drawImage(userImg, 0, 0);
         jewelImg.crossOrigin = "anonymous";
-        jewelImg.src = `http://localhost:8000/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`;
+        jewelImg.src = `${BACKEND_URL}/api/proxy-image?url=${encodeURIComponent(jewelleryUrl)}&raw=true`;
         jewelImg.onload = () => {
           const jWidth = canvas.width * 0.45;
           const jHeight = jWidth;
@@ -345,6 +355,26 @@ const VirtualTryOn = () => {
       });
     }
     setInput('');
+  };
+
+  const selectCategory = (categoryId) => {
+    const items = jewelleryOptions.filter(j => j.jewellery_type === categoryId);
+    const cat = CATEGORIES.find(c => c.id === categoryId);
+    setStep('selecting');
+    setMessages(prev => [...prev,
+      { type: 'user', text: `Show me ${cat.label}` },
+      { type: 'bot', text: `Here is our exclusive ${cat.label} collection. Tap "Virtual Try On" on any piece to begin.` },
+      ...items.map(item => ({ type: 'jewellery', id: item.id, imageUrl: item.image_url, name: item.name }))
+    ]);
+  };
+
+  const showCatalogue = () => {
+    setSelectedJewellery(null);
+    setUserPhoto(null);
+    setStep('initial');
+    setMessages(prev => [...prev,
+      { type: 'bot', text: 'Select a jewellery category to explore our exclusive collection.' }
+    ]);
   };
 
   const selectJewellery = (id) => {
@@ -409,7 +439,6 @@ const VirtualTryOn = () => {
         id: loadingMsgId,
         type: 'result',
         text: "Step 1: Preparing your portrait for the Atelier...",
-        imageData: portraitBase64,
         isProcessing: true
       }]);
 
@@ -418,7 +447,7 @@ const VirtualTryOn = () => {
       // --- CORRECTION LOGIC START ---
       if (item.image_url.startsWith('http')) {
         // Agar online link hai toh purana proxy logic
-        const proxyRes = await fetch(`http://localhost:8000/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
+        const proxyRes = await fetch(`${BACKEND_URL}/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
         const proxyData = await proxyRes.json();
         jewelleryBase64 = proxyData.base64;
       } else {
@@ -433,7 +462,7 @@ const VirtualTryOn = () => {
       }
       // --- CORRECTION LOGIC END ---
 
-      const response = await fetch('http://localhost:8000/api/try-on', {
+      const response = await fetch(`${BACKEND_URL}/api/try-on`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -483,6 +512,33 @@ const VirtualTryOn = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F5F2] flex items-center justify-center p-4 font-sans text-slate-800 selection:bg-amber-100">
+
+      {/* --- ZOOM MODAL --- */}
+      {zoomedImage && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
+          onClick={() => setZoomedImage(null)}
+        >
+          <motion.img
+            initial={{ scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+            src={zoomedImage}
+            className="max-w-full max-h-full object-contain rounded-3xl shadow-2xl"
+            alt="zoomed result"
+            onClick={e => e.stopPropagation()}
+          />
+          <button
+            className="absolute top-5 right-5 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
+            onClick={() => setZoomedImage(null)}
+          >
+            <X size={20} />
+          </button>
+        </motion.div>
+      )}
       {/* Dynamic Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-[10%] -right-[10%] w-[600px] h-[600px] bg-amber-100/40 blur-[120px] rounded-full" />
@@ -705,12 +761,9 @@ const VirtualTryOn = () => {
 
                     {msg.type === 'jewellery' && (
                       <motion.div
-                        whileHover={{ y: -5, shadow: "0 20px 40px -12px rgba(0,0,0,0.1)" }}
-                        /* Size Reduced for a cleaner look */
-                        className="w-56 md:w-64 mt-2 rounded-[2rem] overflow-hidden border border-slate-100 bg-white cursor-pointer group transition-all duration-500 shadow-lg"
-                        onClick={() => selectJewellery(msg.id)}
+                        whileHover={{ y: -5 }}
+                        className="w-56 md:w-64 mt-2 rounded-[2rem] overflow-hidden border border-slate-100 bg-white group transition-all duration-500 shadow-lg"
                       >
-                        {/* Aspect ratio kept tight to reduce vertical space */}
                         <div className="relative aspect-[4/3] overflow-hidden bg-slate-50 flex items-center justify-center p-6">
                           <img
                             src={msg.imageUrl}
@@ -723,7 +776,7 @@ const VirtualTryOn = () => {
                           </div>
                         </div>
 
-                        <div className="p-4 flex justify-between items-center bg-white">
+                        <div className="p-4 flex flex-col gap-3 bg-white">
                           <div className="overflow-hidden">
                             <span className="text-[9px] font-black text-slate-900 uppercase tracking-widest block truncate">
                               {msg.name}
@@ -732,24 +785,22 @@ const VirtualTryOn = () => {
                               Atelier Exclusive
                             </div>
                           </div>
-                          <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-slate-900 group-hover:text-white transition-all">
-                            <ChevronRight size={14} />
-                          </div>
+                          <motion.button
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => selectJewellery(msg.id)}
+                            className="w-full bg-slate-900 hover:bg-amber-600 text-white py-3 rounded-xl text-[9px] font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-2"
+                          >
+                            <Sparkles size={10} /> Virtual Try On
+                          </motion.button>
                         </div>
                       </motion.div>
                     )}
 
                     {msg.type === 'result' && (
-                      /* Reduced size and tight aspect ratio for the result card */
                       <div className="mt-3 w-56 md:w-64 rounded-[2rem] overflow-hidden border border-slate-100 bg-white relative shadow-lg aspect-[4/3] flex items-center justify-center bg-slate-50">
-                        <img
-                          src={msg.imageData}
-                          className={`w-full h-full object-contain ${msg.isProcessing ? 'blur-2xl' : ''}`}
-                          alt="result"
-                        />
-
-                        {msg.isProcessing && (
-                          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex flex-col items-center justify-center">
+                        {msg.isProcessing ? (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50">
                             <motion.div
                               animate={{ rotate: 360 }}
                               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
@@ -761,16 +812,22 @@ const VirtualTryOn = () => {
                               Sculpting...
                             </span>
                           </div>
-                        )}
-
-                        {!msg.isProcessing && (
-                          <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="absolute top-3 left-3 bg-slate-900 text-white text-[7px] font-black px-2 py-1 rounded-full uppercase tracking-widest shadow-md flex items-center gap-1"
-                          >
-                            <Diamond size={8} className="text-emerald-400" /> High-Fidelity
-                          </motion.div>
+                        ) : (
+                          <>
+                            <img
+                              src={msg.imageData}
+                              className="w-full h-full object-contain cursor-zoom-in"
+                              alt="result"
+                              onClick={() => setZoomedImage(msg.imageData)}
+                            />
+                            <motion.div
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="absolute top-3 left-3 bg-slate-900 text-white text-[7px] font-black px-2 py-1 rounded-full uppercase tracking-widest shadow-md flex items-center gap-1"
+                            >
+                              <Diamond size={8} className="text-emerald-400" /> High-Fidelity
+                            </motion.div>
+                          </>
                         )}
                       </div>
                     )}
@@ -783,6 +840,22 @@ const VirtualTryOn = () => {
 
           {/* --- LUXURY CONTROLS (FOOTER) --- */}
           <footer className="p-2 bg-white/80 backdrop-blur-2xl border-t border-slate-50/50">
+            {step === 'initial' && (
+              <div className="flex gap-3 mb-4 overflow-x-auto pb-2 no-scrollbar">
+                {CATEGORIES.map(cat => (
+                  <motion.button
+                    key={cat.id}
+                    whileHover={{ y: -4 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => selectCategory(cat.id)}
+                    className="bg-white hover:bg-slate-900 hover:text-white text-slate-900 border border-slate-100 px-7 py-4 rounded-[2rem] text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm flex items-center gap-2"
+                  >
+                    <Diamond size={12} className="text-amber-500" /> {cat.label}
+                  </motion.button>
+                ))}
+              </div>
+            )}
+
             {step === 'uploading' && (
               <motion.label
                 initial={{ opacity: 0, y: 20 }}
@@ -805,7 +878,6 @@ const VirtualTryOn = () => {
                     whileHover={{ y: -5, shadow: "0 15px 30px -5px rgba(217,119,6,0.2)" }}
                     whileTap={{ scale: 0.95 }}
                     key={a}
-                    // onClick={() => sendVirtualTryOnRequest(userPhoto, a)} 
                     onClick={() => {
                       const item = jewelleryOptions.find(i => i.id === selectedJewellery);
                       sendVirtualTryOnRequest(userPhoto, a, item?.jewellery_type);
@@ -815,6 +887,14 @@ const VirtualTryOn = () => {
                     <Sparkles size={14} className="text-amber-500" /> {a} Mode
                   </motion.button>
                 ))}
+                <motion.button
+                  whileHover={{ y: -5 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={showCatalogue}
+                  className="bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-700 border border-amber-200 px-8 py-5 rounded-[2rem] text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm flex items-center gap-3"
+                >
+                  <LayoutGrid size={14} /> Browse Collection
+                </motion.button>
               </div>
             )}
 
@@ -850,5 +930,5 @@ export default VirtualTryOn;
 
 
 
-// http://localhost:8000/
+// https://joya-chat-bot-1.onrender.com/
 // 

@@ -6,7 +6,7 @@ const axios = require('axios');
 const cloudinary = require('cloudinary').v2; // <--- YE MISSING THA
 
 const app = express();
-const port = 8000;
+const port = process.env.PORT || 8000;
 
 app.use(cors({
     origin: '*', // Sabhi origins allow karein (development ke liye easy hai)
@@ -45,7 +45,7 @@ app.get('/api/proxy-image', async (req, res) => {
 
 // app.post('/api/try-on', async (req, res) => {
 //     const { model_photo, clothing_photo, attire } = req.body;
-//     const API_KEY = '21H3KYWLGV3AAAG2TQKK15J5OENO1Q';
+//     const API_KEY = process.env.THE_NEW_BLACK_API_KEY || '21H3KYWLGV3AAAG2TQKK15J5OENO1Q';
 
 //     if (!model_photo || !clothing_photo) {
 //         return res.status(400).json({ error: "Missing images. Please upload both photos." });
@@ -125,7 +125,7 @@ app.get('/api/proxy-image', async (req, res) => {
 
 app.post('/api/try-on', async (req, res) => {
     const { model_photo, clothing_photo, attire, jewellery_type } = req.body; // Added jewellery_type
-    const API_KEY = '21H3KYWLGV3AAAG2TQKK15J5OENO1Q';
+    const API_KEY = process.env.THE_NEW_BLACK_API_KEY || '21H3KYWLGV3AAAG2TQKK15J5OENO1Q';
 
     if (!model_photo || !clothing_photo) {
         return res.status(400).json({ error: "Missing images. Please upload both photos." });
@@ -150,70 +150,45 @@ app.post('/api/try-on', async (req, res) => {
 
         console.log("2. Generating AI Prompt for:", jewellery_type || attire);
 
-        let customPrompt = '';
-
-        // ULTRA-SPECIFIC PROMPTS FOR EACH JEWELRY TYPE
-//      if (jewellery_type === 'ring') {
-//     customPrompt = `A professional high-quality portrait photograph. A woman wearing EXACTLY the same ring design as shown in the reference image - maintain the exact shape, color, pattern, and style of the ring. The ring must be identical to the input jewelry image. The ring is worn on the ring finger (fourth finger) of the left hand only - on a single finger, NOT multiple fingers. Preserve all design details: knot pattern, two-tone metal (silver and rose gold), ZOYA branding. Photorealistic rendering, 8k resolution, natural studio lighting, perfect jewelry replication.`;
-// }
-// Yeh block customPrompt ke baad add karo
-let negativePrompt = `different jewelry design, altered design, wrong color, wrong shape, different style`;
-
-if (jewellery_type === 'ring') {
-    negativePrompt += `, ring on wrist, ring on two fingers, oversized ring, bangle on hand`;
-} else if (jewellery_type === 'bangle') {
-    negativePrompt += `, bangle on finger, bangle on neck, ring on wrist, finger ring`;
-} else if (jewellery_type === 'earring') {
-    negativePrompt += `, earring on neck, earring on hand, wrong ear placement`;
-} else if (jewellery_type === 'necklace') {
-    negativePrompt += `, necklace on wrist, necklace on finger, wrong neck placement`;
-}
-
-// if (jewellery_type === 'ring') {
-//     customPrompt = `Virtual try-on: Place this EXACT ring on the person's LEFT hand RING FINGER ONLY (4th finger).
-//     Ring band wraps around ONE single finger only - NOT on wrist, NOT on two fingers.
-//     Keep exact silver band with rose gold knot detail from reference.
-//     Proportional ring size for one finger. Photorealistic, 8k, studio lighting.`;
-
-// } else if (jewellery_type === 'bangle') {
-//     customPrompt = `Virtual try-on: Place this EXACT bangle/kada on the person's WRIST.
-//     THIS IS A BANGLE - it goes around the WRIST, NOT on fingers, NOT on neck.
-//     The bangle slides over the hand and sits on the wrist area.
-//     DO NOT place this on fingers. DO NOT place this on neck.
-//     Keep exact thin silver bangle with rose gold knot detail from reference image.
-//     Natural wrist placement, bangle hanging loosely around wrist.
-//     Photorealistic, 8k, studio lighting.`;
-
-// } else if (jewellery_type === 'earring') {
-//     customPrompt = `Virtual try-on: Place these EXACT earrings on the person's EARLOBES only.
-//     One earring per ear, hanging naturally from earlobe.
-//     DO NOT place on fingers or neck.
-//     Keep exact two-tone yellow and rose gold hoop design with diamond from reference.
-//     Photorealistic, 8k, studio lighting.`;
-
-// } else if (jewellery_type === 'necklace') {
-//     customPrompt = `Virtual try-on: Place this EXACT necklace around the person's NECK only.
-//     Chain drapes naturally around neck, pendant centered on chest/collarbone area.
-//     DO NOT place on fingers or wrists.
-//     Keep exact tri-tone rose/yellow gold pendant with diamonds from reference.
-//     Photorealistic, 8k, studio lighting.`;
-
-// } else {
-//     customPrompt = `Virtual try-on: Place the EXACT jewelry from reference image on this person.
-//     USE ONLY the exact piece shown. Do not change design.
-//     Photorealistic, 8k, studio lighting.`;
-// }
-
-        // Outfit-based modifications
-        if (attire === 'Bridal Saree') {
-            customPrompt += ` The person is dressed in an elegant Indian bridal saree with traditional styling, heritage aesthetic, cinematic lighting.`;
-        } else if (attire === 'Modern Evening') {
-            customPrompt += ` The person is wearing a modern elegant evening outfit, contemporary fashion styling, soft glamorous lighting.`;
-        } else if (attire === 'Formal Silk') {
-            customPrompt += ` The person is dressed in formal silk attire, sophisticated corporate luxury aesthetic, professional studio lighting.`;
-        } else if (attire === 'Original Photo') {
-            customPrompt += ` Maintain the original outfit and styling of the person.`;
+        // Jewellery placement instruction based on type
+        let jewelleryPlacement = '';
+        if (jewellery_type === 'ring') {
+            jewelleryPlacement = `Virtual try-on: Place the ring from the reference image on the person's LEFT HAND RING FINGER (4th finger) ONLY. The ring band wraps completely around that ONE single finger — it is NOT between two fingers, NOT spanning two fingers, NOT resting on top of two fingers. Only ONE finger goes through the ring band. CRITICAL — preserve 100% design fidelity: EXACT band shape, EXACT interlocking or twisted pattern, EXACT two-tone metal colors, EXACT proportions and thickness. Do NOT simplify, do NOT replace with a plain band, do NOT change the pattern or colors.`;
+        } else if (jewellery_type === 'bangle') {
+            jewelleryPlacement = `Place the EXACT bangle from the reference image loosely around the person's WRIST only. NOT on fingers, NOT on neck. Keep exact design and details from reference.`;
+        } else if (jewellery_type === 'earring') {
+            jewelleryPlacement = `Place the EXACT earrings from the reference image on the person's EARLOBES only. One earring per ear, hanging naturally from the earlobe. Earrings MUST be small and proportional — sized exactly as in the reference image, no larger than a real earring worn on an earlobe. NOT oversized, NOT enlarged. NOT on neck or hands. Keep exact design, color and details from reference.`;
+        } else if (jewellery_type === 'necklace') {
+            jewelleryPlacement = `Place the EXACT necklace from the reference image around the person's NECK. Chain draped naturally along the collarbone. Pendant MUST be small and proportional — sized to match the reference image exactly, no larger than 3-4 cm in real scale. Pendant centered on upper chest. NOT oversized, NOT enlarged, NOT distorted. NOT on wrists or fingers. Keep exact design, proportions and details from reference.`;
+        } else {
+            jewelleryPlacement = `Place the EXACT jewelry from the reference image on the person in the correct anatomical position. Keep exact design and details from reference.`;
         }
+
+        // Negative prompt
+        let negativePrompt = `different jewelry design, altered design, wrong color, wrong shape, different style`;
+        if (jewellery_type === 'ring') {
+            negativePrompt += `, ring on wrist, ring spanning two fingers, ring between two fingers, ring on multiple fingers, oversized ring, bangle on hand, plain band, simple band, different ring design, changed ring shape, wrong ring pattern, single color ring, altered ring design, ring without pattern, simplified ring`;
+        } else if (jewellery_type === 'bangle') {
+            negativePrompt += `, bangle on finger, bangle on neck, ring on wrist, finger ring`;
+        } else if (jewellery_type === 'earring') {
+            negativePrompt += `, earring on neck, earring on hand, wrong ear placement, oversized earring, enlarged earring, earring too big, distorted earring size`;
+        } else if (jewellery_type === 'necklace') {
+            negativePrompt += `, necklace on wrist, necklace on finger, wrong neck placement, oversized pendant, enlarged pendant, distorted pendant, pendant too big, pendant covering chest`;
+        }
+
+        // Outfit transformation instruction
+        let outfitTransform = '';
+        if (attire === 'Bridal Saree') {
+            outfitTransform = `CHANGE the person's outfit to a luxurious Indian bridal saree — richly embroidered with gold zari work, deep jewel tones (red, maroon or royal blue), traditional bridal draping, full bridal styling. Heritage Indian aesthetic, cinematic lighting.`;
+        } else if (attire === 'Modern Evening') {
+            outfitTransform = `CHANGE the person's outfit to a sophisticated modern evening gown — elegant silhouette, contemporary high-fashion styling, soft glamorous lighting, luxury editorial look.`;
+        } else if (attire === 'Formal Silk') {
+            outfitTransform = `CHANGE the person's outfit to a refined formal silk ensemble — an elegant silk saree or silk suit in muted luxury tones (ivory, champagne or deep navy), sophisticated corporate-luxury aesthetic, professional studio lighting.`;
+        } else {
+            outfitTransform = `Keep the person's EXACT original outfit and clothing unchanged.`;
+        }
+
+        const customPrompt = `${outfitTransform} ${jewelleryPlacement} All jewelry must be life-size and proportional — exactly as it would appear worn in real life, not oversized or enlarged. Maintain the person's exact face and skin. Photorealistic, 8k resolution, professional studio lighting.`;
 
         console.log("3. Calling AI API...");
         console.log("Final Prompt:", customPrompt);

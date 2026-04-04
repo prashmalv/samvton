@@ -287,6 +287,7 @@ const VirtualTryOn = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedJewellery, setSelectedJewellery] = useState(null);
   const [userPhoto, setUserPhoto] = useState(null);
+  const [lastVtonResult, setLastVtonResult] = useState(null);
   const [zoomedImage, setZoomedImage] = useState(null);
 
   const chatEndRef = useRef(null);
@@ -371,6 +372,7 @@ const VirtualTryOn = () => {
   const showCatalogue = () => {
     setSelectedJewellery(null);
     setUserPhoto(null);
+    setLastVtonResult(null);
     setStep('initial');
     setMessages(prev => [...prev,
       { type: 'bot', text: 'Select a jewellery category to explore our exclusive collection.' }
@@ -428,7 +430,7 @@ const VirtualTryOn = () => {
 
 
 
-  const sendVirtualTryOnRequest = async (portraitBase64, attireType, jewelleryType) => {
+  const sendVirtualTryOnRequest = async (portraitBase64, attireType, jewelleryType, outfitOnly = false) => {
     const item = jewelleryOptions.find(i => i.id === selectedJewellery);
     const loadingMsgId = Date.now();
 
@@ -438,20 +440,28 @@ const VirtualTryOn = () => {
       setMessages(prev => [...prev, {
         id: loadingMsgId,
         type: 'result',
-        text: "Step 1: Preparing your portrait for the Atelier...",
+        text: outfitOnly
+          ? `Changing outfit to ${attireType}...`
+          : "Step 1: Preparing your portrait for the Atelier...",
         isProcessing: true
       }]);
 
-      let jewelleryBase64 = "";
+      // For outfit-only mode, model_photo is the previous VTON result (fetched as base64)
+      // For normal mode, it's the uploaded user photo
+      let modelBase64 = portraitBase64;
+      if (outfitOnly && portraitBase64.startsWith('http')) {
+        const proxyRes = await fetch(`${BACKEND_URL}/api/proxy-image?url=${encodeURIComponent(portraitBase64)}`);
+        const proxyData = await proxyRes.json();
+        modelBase64 = proxyData.base64;
+      }
 
-      // --- CORRECTION LOGIC START ---
+      // Fetch jewelry as base64 (always needed as clothing_photo reference)
+      let jewelleryBase64 = "";
       if (item.image_url.startsWith('http')) {
-        // Agar online link hai toh purana proxy logic
         const proxyRes = await fetch(`${BACKEND_URL}/api/proxy-image?url=${encodeURIComponent(item.image_url)}`);
         const proxyData = await proxyRes.json();
         jewelleryBase64 = proxyData.base64;
       } else {
-        // Agar local path hai (/new_jewellery...), toh use browser se fetch karke base64 banayein
         const localRes = await fetch(item.image_url);
         const blob = await localRes.blob();
         jewelleryBase64 = await new Promise((resolve) => {
@@ -460,16 +470,16 @@ const VirtualTryOn = () => {
           reader.readAsDataURL(blob);
         });
       }
-      // --- CORRECTION LOGIC END ---
 
       const response = await fetch(`${BACKEND_URL}/api/try-on`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model_photo: portraitBase64,
-          clothing_photo: jewelleryBase64, // Ab ye hamesha base64 rahega
+          model_photo: modelBase64,
+          clothing_photo: jewelleryBase64,
           attire: attireType,
-          jewellery_type: jewelleryType
+          jewellery_type: jewelleryType,
+          outfit_only: outfitOnly
         }),
       });
 
@@ -484,6 +494,7 @@ const VirtualTryOn = () => {
         : (data.image || data.image_url || (data.response && data.response.result));
 
       if (resultUrl) {
+        setLastVtonResult(resultUrl);
         setMessages(prev => prev.map(m =>
           m.id === loadingMsgId ? {
             ...m,
@@ -880,7 +891,9 @@ const VirtualTryOn = () => {
                     key={a}
                     onClick={() => {
                       const item = jewelleryOptions.find(i => i.id === selectedJewellery);
-                      sendVirtualTryOnRequest(userPhoto, a, item?.jewellery_type);
+                      // Use last VTON result as model (jewelry already on it), only change outfit
+                      const modelForOutfit = lastVtonResult || userPhoto;
+                      sendVirtualTryOnRequest(modelForOutfit, a, item?.jewellery_type, true);
                     }}
                     className="bg-white hover:bg-slate-900 hover:text-white text-slate-900 border border-slate-100 px-8 py-5 rounded-[2rem] text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm flex items-center gap-3"
                   >

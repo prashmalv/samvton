@@ -124,7 +124,7 @@ app.get('/api/proxy-image', async (req, res) => {
 // });
 
 app.post('/api/try-on', async (req, res) => {
-    const { model_photo, clothing_photo, attire, jewellery_type } = req.body; // Added jewellery_type
+    const { model_photo, clothing_photo, attire, jewellery_type, outfit_only } = req.body;
     const API_KEY = process.env.THE_NEW_BLACK_API_KEY || '21H3KYWLGV3AAAG2TQKK15J5OENO1Q';
 
     if (!model_photo || !clothing_photo) {
@@ -148,47 +148,61 @@ app.post('/api/try-on', async (req, res) => {
             })
         ]);
 
-        console.log("2. Generating AI Prompt for:", jewellery_type || attire);
+        console.log("2. Generating AI Prompt for:", jewellery_type || attire, "| outfit_only:", outfit_only);
 
-        // Jewellery placement instruction based on type
-        let jewelleryPlacement = '';
-        if (jewellery_type === 'ring') {
-            jewelleryPlacement = `Virtual try-on: Place the ring from the reference image on the person's LEFT HAND RING FINGER (4th finger) ONLY. The ring band wraps completely around that ONE single finger — it is NOT between two fingers, NOT spanning two fingers, NOT resting on top of two fingers. Only ONE finger goes through the ring band. CRITICAL — preserve 100% design fidelity: EXACT band shape, EXACT interlocking or twisted pattern, EXACT two-tone metal colors, EXACT proportions and thickness. Do NOT simplify, do NOT replace with a plain band, do NOT change the pattern or colors.`;
-        } else if (jewellery_type === 'bangle') {
-            jewelleryPlacement = `Place the EXACT bangle from the reference image loosely around the person's WRIST only. NOT on fingers, NOT on neck. Keep exact design and details from reference.`;
-        } else if (jewellery_type === 'earring') {
-            jewelleryPlacement = `Place the EXACT earrings from the reference image on the person's EARLOBES only. One earring per ear, hanging naturally from the earlobe. Earrings MUST be small and proportional — sized exactly as in the reference image, no larger than a real earring worn on an earlobe. NOT oversized, NOT enlarged. NOT on neck or hands. Keep exact design, color and details from reference.`;
-        } else if (jewellery_type === 'necklace') {
-            jewelleryPlacement = `Place the EXACT necklace from the reference image around the person's NECK. Chain draped naturally along the collarbone. Pendant MUST be small and proportional — sized to match the reference image exactly, no larger than 3-4 cm in real scale. Pendant centered on upper chest. NOT oversized, NOT enlarged, NOT distorted. NOT on wrists or fingers. Keep exact design, proportions and details from reference.`;
+        let customPrompt = '';
+        let negativePrompt = `different jewelry design, altered design, wrong color, wrong shape, different style, enlarged jewelry, oversized jewelry`;
+
+        if (outfit_only && attire && attire !== 'Original Photo') {
+            // --- OUTFIT-ONLY MODE: jewelry already placed in model_photo, just change clothes ---
+            let outfitInstruction = '';
+            if (attire === 'Bridal Saree') {
+                outfitInstruction = `Change the person's clothing ONLY to a luxurious Indian bridal saree — richly embroidered with gold zari work, deep jewel tones (red, maroon, or royal blue), traditional bridal draping. Heritage Indian aesthetic, cinematic lighting.`;
+            } else if (attire === 'Modern Evening') {
+                outfitInstruction = `Change the person's clothing ONLY to a sophisticated modern evening gown — elegant silhouette, contemporary high-fashion styling, soft glamorous lighting.`;
+            } else if (attire === 'Formal Silk') {
+                outfitInstruction = `Change the person's clothing ONLY to a refined formal silk ensemble — silk saree or silk suit in muted luxury tones (ivory, champagne, or deep navy), professional studio lighting.`;
+            }
+            customPrompt = `${outfitInstruction} CRITICAL — DO NOT touch the jewelry: The earrings, necklace, ring, or any other jewelry already visible on the person in the model photo must remain EXACTLY as they are — same position, same size, same design, same shape, unchanged. Only the clothing/outfit changes. Do NOT reposition, resize, or alter any jewelry piece. Maintain the person's exact face, skin tone, and features. Photorealistic, 8k resolution, professional studio lighting.`;
+            negativePrompt += `, jewelry repositioned, jewelry moved, jewelry changed, jewelry resized, jewelry altered, different jewelry, missing jewelry, new jewelry placement`;
+
         } else {
-            jewelleryPlacement = `Place the EXACT jewelry from the reference image on the person in the correct anatomical position. Keep exact design and details from reference.`;
-        }
+            // --- NORMAL JEWELRY PLACEMENT MODE ---
 
-        // Negative prompt
-        let negativePrompt = `different jewelry design, altered design, wrong color, wrong shape, different style`;
-        if (jewellery_type === 'ring') {
-            negativePrompt += `, ring on wrist, ring spanning two fingers, ring between two fingers, ring on multiple fingers, oversized ring, bangle on hand, plain band, simple band, different ring design, changed ring shape, wrong ring pattern, single color ring, altered ring design, ring without pattern, simplified ring`;
-        } else if (jewellery_type === 'bangle') {
-            negativePrompt += `, bangle on finger, bangle on neck, ring on wrist, finger ring`;
-        } else if (jewellery_type === 'earring') {
-            negativePrompt += `, earring on neck, earring on hand, wrong ear placement, oversized earring, enlarged earring, earring too big, distorted earring size`;
-        } else if (jewellery_type === 'necklace') {
-            negativePrompt += `, necklace on wrist, necklace on finger, wrong neck placement, oversized pendant, enlarged pendant, distorted pendant, pendant too big, pendant covering chest`;
-        }
+            // Female body reference sizing (used across all types)
+            const femaleProportions = `This is delicate female jewelry. Size it proportionally for a woman's body: earrings no taller than 20-25mm from the earlobe, pendant no larger than 10-12mm in diameter, ring band 2-3mm wide fitting snugly around one finger.`;
 
-        // Outfit transformation instruction
-        let outfitTransform = '';
-        if (attire === 'Bridal Saree') {
-            outfitTransform = `CHANGE the person's outfit to a luxurious Indian bridal saree — richly embroidered with gold zari work, deep jewel tones (red, maroon or royal blue), traditional bridal draping, full bridal styling. Heritage Indian aesthetic, cinematic lighting.`;
-        } else if (attire === 'Modern Evening') {
-            outfitTransform = `CHANGE the person's outfit to a sophisticated modern evening gown — elegant silhouette, contemporary high-fashion styling, soft glamorous lighting, luxury editorial look.`;
-        } else if (attire === 'Formal Silk') {
-            outfitTransform = `CHANGE the person's outfit to a refined formal silk ensemble — an elegant silk saree or silk suit in muted luxury tones (ivory, champagne or deep navy), sophisticated corporate-luxury aesthetic, professional studio lighting.`;
-        } else {
-            outfitTransform = `Keep the person's EXACT original outfit and clothing unchanged.`;
-        }
+            let jewelleryPlacement = '';
+            if (jewellery_type === 'ring') {
+                jewelleryPlacement = `Virtual try-on — female ring: Place the ring from the reference image on the person's LEFT HAND RING FINGER (4th finger) ONLY. The ring band wraps snugly around ONLY that one finger, proportional to an adult woman's finger (ring band approximately 2-3mm wide, ring diameter ~17mm). CRITICAL design fidelity — reproduce 100% from reference: EXACT band shape, EXACT twisted or interlocking pattern, EXACT two-tone metal colors, EXACT proportions. Any engraving, text, or brand logo MUST remain on the ring band itself — do NOT let text or logo float off the ring or appear on an adjacent finger. Do NOT enlarge. Do NOT simplify. Do NOT change the pattern or colors.`;
+                negativePrompt += `, ring on wrist, ring spanning two fingers, ring between two fingers, ring on multiple fingers, oversized ring, enlarged ring, plain band, simple band, different ring design, changed ring shape, single color ring, logo floating off ring, text on wrong finger, floating text, engraving on adjacent finger, wide ring band, large ring`;
+            } else if (jewellery_type === 'bangle') {
+                jewelleryPlacement = `Place the EXACT bangle from the reference image loosely around the person's WRIST only. Delicate female proportions — thin bangle fitting an adult woman's wrist. Do NOT enlarge. NOT on fingers, NOT on neck. Keep exact design and details from reference.`;
+                negativePrompt += `, bangle on finger, bangle on neck, ring on wrist, oversized bangle, enlarged bangle, thick bangle`;
+            } else if (jewellery_type === 'earring') {
+                jewelleryPlacement = `Place the EXACT earrings from the reference image on the person's EARLOBES — one earring per ear, attached at the earlobe. CRITICAL design fidelity: Reproduce the earring 100% faithfully from the reference — if it is a hoop, keep the exact hoop silhouette; if it has a twisted crossover or figure-8 design, keep that exact shape; same metal color (rose gold, yellow gold, etc.), same diamond or gem positions, same overall silhouette. Do NOT reinvent, reimagine, or change the earring design in any way. Size: proportional for a woman's earlobe — no taller than 20-25mm from earlobe, small and delicate. NOT enlarged. NOT on neck or hands.`;
+                negativePrompt += `, earring on neck, earring on hand, wrong ear placement, oversized earring, enlarged earring, earring too big, different earring style, changed earring shape, wrong earring design, reinvented earring, different hoop shape, wrong silhouette, earring redesigned`;
+            } else if (jewellery_type === 'necklace') {
+                jewelleryPlacement = `Place the EXACT necklace from the reference image around the person's NECK. Chain draped naturally along the collarbone. PENDANT SIZE IS CRITICAL: The pendant must be very small and delicate — no larger than 10-12mm in real scale (approximately the size of a small coin or fingernail). Reproduce the pendant's exact shape, design, and proportions from the reference image — do NOT enlarge, do NOT inflate, do NOT make it bigger than it appears in the reference. The pendant sits centered on the upper chest just below the collarbone. Chain must be thin and delicate as in the reference. NOT on wrists or fingers. Preserve exact chain style, pendant shape, gem details, and all design elements from reference as-is.`;
+                negativePrompt += `, necklace on wrist, necklace on finger, oversized pendant, enlarged pendant, big pendant, large pendant, distorted pendant, pendant too big, pendant covering chest, heavy pendant, chunky pendant, pendant larger than reference, inflated pendant`;
+            } else {
+                jewelleryPlacement = `Place the EXACT jewelry from the reference image on the person in the correct anatomical position. Same small, delicate size as in reference — do NOT enlarge. Keep exact design and details from reference.`;
+            }
 
-        const customPrompt = `${outfitTransform} ${jewelleryPlacement} All jewelry must be life-size and proportional — exactly as it would appear worn in real life, not oversized or enlarged. Maintain the person's exact face and skin. Photorealistic, 8k resolution, professional studio lighting.`;
+            // Outfit transformation
+            let outfitTransform = '';
+            if (attire === 'Bridal Saree') {
+                outfitTransform = `CHANGE the person's outfit to a luxurious Indian bridal saree — richly embroidered with gold zari work, deep jewel tones (red, maroon or royal blue), traditional bridal draping, full bridal styling. Heritage Indian aesthetic, cinematic lighting.`;
+            } else if (attire === 'Modern Evening') {
+                outfitTransform = `CHANGE the person's outfit to a sophisticated modern evening gown — elegant silhouette, contemporary high-fashion styling, soft glamorous lighting, luxury editorial look.`;
+            } else if (attire === 'Formal Silk') {
+                outfitTransform = `CHANGE the person's outfit to a refined formal silk ensemble — an elegant silk saree or silk suit in muted luxury tones (ivory, champagne or deep navy), sophisticated corporate-luxury aesthetic, professional studio lighting.`;
+            } else {
+                outfitTransform = `Keep the person's EXACT original outfit and clothing unchanged.`;
+            }
+
+            customPrompt = `${outfitTransform} ${jewelleryPlacement} ${femaleProportions} IMPORTANT: All jewelry must be reproduced at the EXACT same small, delicate size as shown in the reference image — life-size as it would appear worn in real life. Do NOT enlarge, scale up, or exaggerate any jewelry piece. Maintain the person's exact face, skin tone, and features unchanged. Photorealistic, 8k resolution, professional studio lighting.`;
+        }
 
         console.log("3. Calling AI API...");
         console.log("Final Prompt:", customPrompt);

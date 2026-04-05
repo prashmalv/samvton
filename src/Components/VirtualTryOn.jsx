@@ -382,9 +382,12 @@ const VirtualTryOn = () => {
   const selectJewellery = (id) => {
     const item = jewelleryOptions.find(j => j.id === id);
     setSelectedJewellery(id);
+    const uploadMsg = item.jewellery_type === 'earring'
+      ? 'An excellent choice. For the best earring rendering, please upload a photo where your ear is clearly visible — a slight side-angle or 3/4 face portrait works best. Avoid straight front-facing photos where ears are hidden.'
+      : 'An excellent choice. Please provide a portrait so I may begin the virtual draping process.';
     setMessages(prev => [...prev,
-    { type: 'user', text: `I prefer the ${item.name}.` },
-    { type: 'bot', text: 'An excellent choice. Please provide a portrait so I may begin the virtual draping process.' }
+      { type: 'user', text: `I prefer the ${item.name}.` },
+      { type: 'bot', text: uploadMsg }
     ]);
     setStep('uploading');
   };
